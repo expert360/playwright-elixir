@@ -311,6 +311,21 @@ defmodule Playwright.Page do
     context(page) |> BrowserContext.expect_event(event, options, trigger)
   end
 
+  @doc """
+  Waits for a download event on this page. The trigger function should initiate
+  the download (e.g., click a button).
+
+  Returns the `Playwright.SDK.Channel.Event` whose target is a `Playwright.Download`.
+
+  ## Example
+
+      event = Page.expect_download(page, fn -> Page.click(page, "#export-btn") end)
+      download = event.target
+  """
+  def expect_download(%Page{session: session} = page, options \\ %{}, trigger) do
+    Channel.wait(session, {:guid, page.guid}, :download, options, trigger)
+  end
+
   # ---
 
   # @spec expect_request(t(), binary() | function(), options()) :: :ok
