@@ -70,8 +70,19 @@ defmodule Playwright.SDK.Channel.Connection do
     GenServer.call(connection, {:wait, {owner, event}, trigger}, timeout)
   end
 
+  # Returns the Transport GenServer pid for this connection. Used by teardown to
+  # reach the driver port and reap its OS process tree.
+  def transport(connection) do
+    GenServer.call(connection, :transport)
+  end
+
   # @impl callbacks
   # ----------------------------------------------------------------------------
+
+  @impl GenServer
+  def handle_call(:transport, _from, %{transport: transport} = state) do
+    {:reply, transport, state}
+  end
 
   @impl GenServer
   def handle_call({:post, message}, from, %{callbacks: callbacks, transport: transport} = state) do

@@ -39,6 +39,13 @@ defmodule Playwright.SDK.Transport do
     GenServer.cast(transport, {:post, message})
   end
 
+  # Returns the OS pid of the driver process backing this transport (or nil).
+  # Needed to reap the spawned node + Chromium tree on teardown: Erlang
+  # `{:spawn, _}` ports do not kill the external process when the port closes.
+  def os_pid(transport) do
+    GenServer.call(transport, :os_pid)
+  end
+
   # @impl callbacks
   # ---------------------------------------------------------------------------
 
@@ -46,6 +53,22 @@ defmodule Playwright.SDK.Transport do
   def handle_cast({:post, message}, %{transport: {module, data}} = state) do
     module.post(serialize(message), data)
     {:noreply, state}
+  end
+
+  @impl GenServer
+  def handle_call(:os_pid, _from, %{transport: {_module, %{port: port}}} = state)
+      when is_port(port) do
+    os_pid =
+      case Port.info(port, :os_pid) do
+        {:os_pid, pid} -> pid
+        _ -> nil
+      end
+
+    {:reply, os_pid, state}
+  end
+
+  def handle_call(:os_pid, _from, state) do
+    {:reply, nil, state}
   end
 
   @impl GenServer

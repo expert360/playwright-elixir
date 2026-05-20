@@ -58,6 +58,24 @@ defmodule Playwright.SDK.Channel.Session do
     GenServer.call(session, :connection)
   end
 
+  # Returns the OS pid of the driver process (node + Chromium tree) for this
+  # session, or nil if it cannot be determined (e.g. session already dying).
+  # Catches exits because the chain walks GenServers that may be terminating.
+  # Uses short explicit timeouts so a wedged GenServer can't block teardown.
+  @walk_timeout 2_000
+
+  def os_pid(session) when is_pid(session) do
+    connection = GenServer.call(session, :connection, @walk_timeout)
+    transport = GenServer.call(connection, :transport, @walk_timeout)
+    GenServer.call(transport, :os_pid, @walk_timeout)
+  rescue
+    _ -> nil
+  catch
+    :exit, _ -> nil
+  end
+
+  def os_pid(_), do: nil
+
   # @impl callbacks
   # ---------------------------------------------------------------------------
 
